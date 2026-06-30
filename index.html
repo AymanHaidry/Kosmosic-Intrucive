@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INTRUCIVE — Deep Space Flight Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%230b1a3a'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%2300e5ff' opacity='0.3'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23fc3d21'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg-deep: #02020a;
+  --bg-base: #060616;
+  --bg-panel: rgba(12, 14, 28, 0.85);
+  --bg-card: rgba(20, 24, 44, 0.6);
+  --bg-hover: rgba(30, 36, 60, 0.8);
+  --border: rgba(80, 120, 200, 0.12);
+  --border-bright: rgba(100, 160, 255, 0.3);
+  --text: #d0dae8;
+  --text-dim: #6a7a92;
+  --text-bright: #f0f5ff;
+  --cyan: #00e5ff;
+  --blue: #4a9eff;
+  --green: #00ff9d;
+  --orange: #ffaa3c;
+  --red: #ff4470;
+  --purple: #b388ff;
+  --yellow: #ffd54f;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 300px 1fr 300px;
+  grid-template-rows: 48px 1fr 220px;
+  height: 100vh;
+  gap: 1px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.header {
+  grid-column: 1 / -1;
+  background: linear-gradient(180deg, rgba(10,14,30,0.95), rgba(8,10,24,0.95));
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-bright);
+  z-index: 10;
+}
+
+.header-brand { display: flex; align-items: center; gap: 12px; }
+.header-logo {
+  width: 32px; height: 32px;
+  background: radial-gradient(circle at 30% 30%, #00e5ff, #0050a0 60%, #001030);
+  box-shadow: 0 0 15px rgba(0,229,255,0.5);
+  position: relative;
+  border-radius: 50%;
+}
+.header-logo::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(0,229,255,0.3);
+  border-radius: 50%;
+  transform: rotate(45deg) scaleY(0.3);
+}
+.header-logo::after {
+  content: '';
+  position: absolute;
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  top: 0px; left: 50%;
+  margin-left: -3px;
+  box-shadow: 0 0 8px var(--green);
+}
+.header-title {
+  font-size: 15px; font-weight: 700; letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--cyan), var(--blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.header-subtitle { font-size: 9px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+.header-status { display: flex; align-items: center; gap: 16px; font-family: 'SF Mono', monospace; font-size: 11px; }
+.status-badge { padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); color: var(--cyan); }
+.status-badge.live { background: rgba(0,255,157,0.1); border-color: rgba(0,255,157,0.3); color: var(--green); }
+.status-badge.warn { background: rgba(255,170,60,0.1); border-color: rgba(255,170,60,0.3); color: var(--orange); }
+.tut-btn { background: rgba(179, 136, 255, 0.15); border: 1px solid rgba(179, 136, 255, 0.4); color: var(--purple); padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 600; cursor: pointer; letter-spacing: 1px; }
+.tut-btn:hover { background: rgba(179, 136, 255, 0.3); }
+
+.panel { background: var(--bg-panel); backdrop-filter: blur(8px); overflow-y: auto; overflow-x: hidden; padding: 14px; }
+.panel-left { grid-row: 2; }
+.panel-center { grid-row: 2; position: relative; padding: 0; background: var(--bg-deep); overflow: hidden; }
+.panel-right { grid-row: 2; }
+
+.bottom-bar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 1px; background: rgba(0,0,0,0.3); }
+.bottom-section { background: var(--bg-panel); backdrop-filter: blur(8px); padding: 12px 14px; overflow-y: auto; }
+
+.section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2.5px; color: var(--purple); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.section-title.blue { color: var(--blue); }
+.section-title.green { color: var(--green); }
+.section-title.orange { color: var(--orange); }
+.section-title.cyan { color: var(--cyan); }
+
+.probe-name { width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-bright); padding: 10px 12px; font-family: 'SF Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 1px; border-radius: 8px; margin-bottom: 12px; }
+.probe-name:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,229,255,0.1); }
+
+.slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.slot { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; cursor: pointer; transition: all 0.2s; position: relative; min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
+.slot:hover { border-color: var(--border-bright); background: var(--bg-hover); transform: translateY(-1px); }
+.slot.selected { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,229,255,0.15); }
+.slot.occupied { border-color: rgba(74,158,255,0.3); background: rgba(74,158,255,0.05); }
+.slot.degraded { border-color: var(--orange); background: rgba(255,170,60,0.05); }
+.slot.failed { border-color: var(--red); background: rgba(255,68,112,0.05); opacity: 0.7; }
+.slot-type { font-size: 8px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.slot-name { font-size: 10px; color: var(--text-bright); font-weight: 600; margin-top: 2px; }
+.slot-empty { font-size: 10px; color: var(--text-dim); font-style: italic; margin-top: 2px; }
+.slot-deg { font-size: 8px; color: var(--orange); margin-top: 2px; }
+.toggle-btn { background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text-dim); border-radius: 4px; padding: 1px 5px; font-size: 7px; cursor: pointer; font-weight: 700; }
+.toggle-btn.on { background: var(--green); color: #000; border-color: var(--green); }
+.toggle-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+.stat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.stat-label { width: 56px; font-size: 9px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.stat-track { flex: 1; height: 8px; background: rgba(0,0,0,0.4); border-radius: 4px; overflow: hidden; position: relative; }
+.stat-fill { height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+.stat-fill.power { background: linear-gradient(90deg, #ff8c42, var(--orange)); }
+.stat-fill.mass { background: linear-gradient(90deg, #4a90d9, var(--blue)); }
+.stat-fill.cost { background: linear-gradient(90deg, #ff6b6b, var(--red)); }
+.stat-fill.data { background: linear-gradient(90deg, #00b894, var(--green)); }
+.stat-fill.thermal { background: linear-gradient(90deg, #ff7675, var(--red)); }
+.stat-fill.fuel { background: linear-gradient(90deg, #fdcb6e, var(--yellow)); }
+.stat-fill.health { background: linear-gradient(90deg, #00b894, var(--green)); }
+.stat-value { width: 52px; text-align: right; font-family: 'SF Mono', monospace; font-size: 10px; color: var(--text-bright); font-weight: 600; }
+
+.tech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.tech-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+.tech-label { font-size: 7px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.tech-val { font-size: 12px; color: var(--cyan); font-family: 'SF Mono', monospace; font-weight: 700; margin-top: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-bright); color: var(--blue); padding: 9px 14px; cursor: pointer; font-family: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; border-radius: 8px; transition: all 0.2s; width: 100%; margin-top: 6px; }
+.btn:hover { background: var(--bg-hover); border-color: var(--cyan); color: var(--cyan); transform: translateY(-1px); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+.btn-launch { background: linear-gradient(135deg, rgba(0,255,157,0.15), rgba(0,180,100,0.1)); border-color: rgba(0,255,157,0.4); color: var(--green); }
+.btn-launch:hover { border-color: var(--green); color: var(--green); }
+.btn-danger { border-color: rgba(255,68,112,0.4); color: var(--red); }
+
+.component-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-bottom: 6px; cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; }
+.component-card:hover { border-color: var(--border-bright); background: var(--bg-hover); transform: translateX(2px); }
+.component-card.cat-power { border-left-color: var(--orange); }
+.component-card.cat-comms { border-left-color: var(--cyan); }
+.component-card.cat-science { border-left-color: var(--purple); }
+.component-card.cat-propulsion { border-left-color: var(--yellow); }
+.component-card.cat-thermal { border-left-color: var(--red); }
+.component-card.cat-compute { border-left-color: var(--green); }
+.component-card.cat-nav { border-left-color: var(--blue); }
+.component-card.cat-protection { border-left-color: #ff6b9d; }
+.comp-name { font-size: 11px; font-weight: 600; color: var(--text-bright); }
+.comp-desc { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+.comp-stats { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+.comp-stat { font-size: 8px; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.3); font-family: 'SF Mono', monospace; font-weight: 600; }
+.comp-stat.pos { color: var(--green); }
+.comp-stat.neg { color: var(--red); }
+.comp-stat.neutral { color: var(--text-dim); }
+
+#spaceCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+#spaceCanvas:active { cursor: grabbing; }
+.canvas-overlay { position: absolute; pointer-events: none; z-index: 5; }
+.canvas-hint { top: 12px; left: 12px; font-size: 10px; color: var(--text-dim); background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); backdrop-filter: blur(4px); }
+.canvas-info { bottom: 12px; left: 12px; font-size: 10px; color: var(--text-dim); font-family: 'SF Mono', monospace; background: rgba(0,0,0,0.5); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); backdrop-filter: blur(4px); }
+.canvas-legend { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 9px; background: rgba(0,0,0,0.5); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); backdrop-filter: blur(4px); pointer-events: auto; max-height: 300px; overflow-y: auto; }
+.legend-item { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 4px; border-radius: 4px; transition: background 0.2s; }
+.legend-item:hover { background: var(--bg-hover); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend-text { color: var(--text-dim); }
+.legend-item.target .legend-text { color: var(--cyan); font-weight: 700; }
+
+.flight-control { background: var(--bg-card); border: 1px solid var(--border-bright); border-radius: 8px; padding: 10px; margin-top: 8px; }
+.flight-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.flight-label { font-size: 9px; color: var(--text-dim); width: 60px; text-transform: uppercase; font-weight: 600; }
+.flight-input { flex: 1; background: rgba(0,0,0,0.4); border: 1px solid var(--border); color: var(--cyan); padding: 4px 8px; font-family: 'SF Mono', monospace; border-radius: 4px; font-size: 11px; }
+.flight-btn { background: var(--bg-hover); border: 1px solid var(--border-bright); color: var(--blue); padding: 4px 10px; border-radius: 4px; font-size: 9px; cursor: pointer; font-weight: 700; text-transform: uppercase; }
+.flight-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.flight-btn.active { background: var(--cyan); color: #000; border-color: var(--cyan); }
+.warp-btns { display: flex; gap: 4px; margin-top: 4px; }
+.warp-btn { flex: 1; padding: 4px; font-size: 9px; }
+
+.cmd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.cmd-btn { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px; font-family: 'SF Mono', monospace; font-size: 9px; color: var(--blue); cursor: pointer; transition: all 0.2s; text-align: center; }
+.cmd-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--bg-hover); }
+
+.tel-stream { font-family: 'SF Mono', monospace; font-size: 10px; max-height: 140px; overflow-y: auto; }
+.tel-line { padding: 2px 6px; margin-bottom: 1px; border-radius: 3px; color: var(--text-dim); animation: telIn 0.3s ease; border-left: 2px solid transparent; }
+@keyframes telIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+.tel-line.info { color: var(--cyan); border-left-color: var(--cyan); background: rgba(0,229,255,0.04); }
+.tel-line.warn { color: var(--orange); border-left-color: var(--orange); background: rgba(255,170,60,0.04); }
+.tel-line.crit { color: var(--red); border-left-color: var(--red); background: rgba(255,68,112,0.06); }
+.tel-line.science { color: var(--purple); border-left-color: var(--purple); background: rgba(179,136,255,0.04); }
+.tel-line.cmd { color: var(--yellow); border-left-color: var(--yellow); background: rgba(255,213,79,0.04); }
+
+.obj-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 5px; }
+.obj-card.complete { border-color: rgba(0,255,157,0.3); background: rgba(0,255,157,0.04); }
+.obj-name { font-size: 10px; font-weight: 600; color: var(--text-bright); }
+.obj-meta { font-size: 8px; margin-top: 4px; display: flex; justify-content: space-between; }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; z-index: 1000; }
+.modal-bg.active { display: flex; }
+.modal { background: linear-gradient(180deg, rgba(20,24,44,0.95), rgba(14,16,32,0.95)); border: 1px solid var(--border-bright); border-radius: 16px; padding: 28px; max-width: 560px; width: 90%; max-height: 85vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.6); }
+.modal h3 { font-size: 16px; color: var(--cyan); margin-bottom: 12px; font-weight: 700; }
+.modal p { font-size: 12px; color: var(--text); line-height: 1.7; margin-bottom: 16px; white-space: pre-line; }
+.modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.modal-actions .btn { width: auto; flex: 1; min-width: 120px; }
+
+.insert-input { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.insert-input label { width: 120px; font-size: 10px; color: var(--text-dim); text-transform: uppercase; }
+.insert-input input { flex: 1; background: var(--bg-card); border: 1px solid var(--border); color: var(--cyan); padding: 6px 10px; font-family: 'SF Mono', monospace; border-radius: 4px; }
+.insert-result { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 6px; font-family: 'SF Mono', monospace; font-size: 11px; color: var(--text); }
+
+.dest-option { display: block; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; cursor: pointer; color: var(--text); font-family: inherit; }
+.dest-option:hover { border-color: var(--border-bright); background: var(--bg-hover); }
+
+.choice-card { background: var(--bg-card); border: 1px solid var(--border-bright); border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+.choice-card:hover { border-color: var(--cyan); background: var(--bg-hover); transform: translateX(3px); }
+.choice-title { font-size: 12px; font-weight: 700; color: var(--cyan); margin-bottom: 4px; }
+.choice-desc { font-size: 10px; color: var(--text-dim); }
+
+.tut-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: center; justify-content: center; }
+.tut-overlay.active { display: flex; }
+.tut-card { background: linear-gradient(180deg, rgba(20,24,44,0.98), rgba(14,16,32,0.98)); border: 1px solid var(--purple); border-radius: 16px; padding: 24px; max-width: 400px; box-shadow: 0 0 40px rgba(179,136,255,0.2); }
+.tut-step { font-size: 10px; color: var(--purple); text-transform: uppercase; letter-spacing: 2px; font-weight: 700; margin-bottom: 8px; }
+.tut-title { font-size: 18px; color: var(--text-bright); margin-bottom: 12px; font-weight: 700; }
+.tut-text { font-size: 12px; color: var(--text); line-height: 1.6; margin-bottom: 20px; }
+.tut-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 16px; }
+.tut-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-bright); }
+.tut-dot.active { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100,140,200,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-logo"></div>
+      <div>
+        <div class="header-title">INTRUCIVE</div>
+        <div class="header-subtitle">Deep Space Flight Simulator</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="status-badge" id="phaseBadge">DESIGN</span>
+      <span id="budgetDisplay" style="color:var(--text-dim);">$500M Budget</span>
+      <span id="scoreDisplay" style="color:var(--green);font-weight:600;display:none;">SCORE: 0</span>
+      <button class="tut-btn" onclick="startTutorial()">Tutorial</button>
+    </div>
+  </div>
+
+  <div class="panel panel-left">
+    <input type="text" class="probe-name" id="probeName" placeholder="PROBE NAME" value="VOYAGER-7" maxlength="20">
+    <div class="section-title blue">◈ Probe Architecture</div>
+    <div class="slots-grid" id="slotsGrid"></div>
+    
+    <div class="section-title orange" style="margin-top:14px;">▣ Engineering Readouts</div>
+    <div id="statsContainer"></div>
+    
+    <div class="section-title cyan" style="margin-top:14px;">⌬ Technical Data</div>
+    <div class="tech-grid" id="techGrid"></div>
+
+    <div style="margin-top:12px;">
+      <button class="btn" id="testBtn">Run I&T Tests</button>
+      <button class="btn btn-launch" id="launchBtn">▲ Launch Probe</button>
+      <button class="btn btn-danger" id="resetBtn">Reset Design</button>
+    </div>
+    <div id="itResults" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="panel panel-center">
+    <canvas id="spaceCanvas"></canvas>
+    <div class="canvas-overlay canvas-hint" id="canvasHint">◐ Mouse Wheel: Zoom · Click+Drag: Pan · Click Planet: Target</div>
+    <div class="canvas-overlay canvas-info" id="canvasInfo"></div>
+    <div class="canvas-overlay canvas-legend" id="canvasLegend"></div>
+  </div>
+
+  <div class="panel panel-right">
+    <div class="section-title cyan">⬡ Component Bay</div>
+    <div id="componentList"></div>
+    <div class="section-title green" style="margin-top:14px;">◎ Science Objectives</div>
+    <div id="scienceObjectives"><div style="color:var(--text-dim);font-size:10px;">Launch to see objectives.</div></div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-section">
+      <div class="section-title blue">▸ Navigation & Flight Control</div>
+      <div id="flightPanel">
+        <div style="color:var(--text-dim);font-size:10px;">Launch probe to enable manual flight.</div>
+      </div>
+    </div>
+    <div class="bottom-section">
+      <div class="section-title cyan">≡ Telemetry Stream</div>
+      <div class="tel-stream" id="telStream"></div>
+    </div>
+    <div class="bottom-section">
+      <div class="section-title orange">⚠ Remote Diagnostics</div>
+      <div id="anomalyPanel"></div>
+      <div class="cmd-grid" id="cmdPanel"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" id="modalContent">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <div id="modalCustom"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="tut-overlay" id="tutOverlay">
+  <div class="tut-card">
+    <div class="tut-step" id="tutStepLabel">Step 1 of 8</div>
+    <div class="tut-title" id="tutTitle">Welcome</div>
+    <div class="tut-text" id="tutText">Text</div>
+    <div class="tut-dots" id="tutDots"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-danger" onclick="prevTutorial()" style="flex:1;">Back</button>
+      <button class="btn btn-launch" onclick="nextTutorial()" style="flex:2;">Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+const STATE = {
+  phase: 'DESIGN', budget: 500,
+  probe: {
+    name: 'VOYAGER-7', power: 0, powerCap: 500, powerGen: 0, powerDraw: 0,
+    mass: 0, massCap: 2000, cost: 0, dataRate: 0, thermal: 200, thermalCap: 400,
+    components: [], activeInstruments: {}, health: 100, fuel: 0, fuelMax: 100,
+    dataBuffer: 0, bufferCap: 200, degradation: {},
+    x: 250, y: 0, z: 0, vx: 0, vy: 17.8, vz: 0, 
+    heading: 0, pitch: 0, thrust: 0,
+  },
+  selectedSlot: null, target: null, anomalies: [], lightDelay: 0, time: 0,
+  score: 0, scienceCompleted: [], cameraTarget: null, timeWarp: 0, insertionTriggered: false,
+  viewMode: 'MAP', followCam: false,
+};
+
+const COMPONENTS = [
+  { id:'rtg', name:'RTG Power Core', type:'power', cat:'power', power:300, mass:150, cost:80, data:0, thermal:80, desc:'Radioisotope generator. Reliable for deep space.', degradation:{power:0.005} },
+  { id:'solar', name:'Solar Array', type:'power', cat:'power', power:200, mass:40, cost:30, data:0, thermal:10, desc:'Lightweight but useless past Jupiter.', degradation:{power:0.02} },
+  { id:'battery', name:'Li-Ion Battery', type:'power', cat:'power', power:100, mass:60, cost:20, data:0, thermal:5, desc:'Stores power. Critical for eclipses.', degradation:{power:0.02} },
+  { id:'radio', name:'X-Band Transmitter', type:'comms', cat:'comms', power:-50, mass:25, cost:45, data:1000, thermal:15, desc:'Standard deep space comms. Reliable.', degradation:{data:0.01} },
+  { id:'laser', name:'Laser Comm Array', type:'comms', cat:'comms', power:-80, mass:35, cost:90, data:10000, thermal:25, desc:'High bandwidth. Needs precise pointing.', degradation:{data:0.03} },
+  { id:'camera', name:'Multi-Spectral Imager', type:'science', cat:'science', power:-30, mass:20, cost:55, data:500, thermal:10, desc:'Visible + IR imaging workhorse.', degradation:{data:0.01} },
+  { id:'spectrometer', name:'Mass Spectrometer', type:'science', cat:'science', power:-40, mass:30, cost:70, data:200, thermal:12, desc:'Analyzes atmospheric composition.', degradation:{data:0.01} },
+  { id:'magnetometer', name:'Fluxgate Magnetometer', type:'science', cat:'science', power:-10, mass:8, cost:25, data:50, thermal:3, desc:'Measures magnetic fields.', degradation:{data:0.005} },
+  { id:'radar', name:'Synthetic Aperture Radar', type:'science', cat:'science', power:-100, mass:45, cost:85, data:800, thermal:30, desc:'Sees through clouds. Power hungry.', degradation:{data:0.02} },
+  { id:'thruster', name:'Ion Thruster', type:'propulsion', cat:'propulsion', power:-60, mass:35, cost:60, data:0, thermal:20, desc:'Low thrust, high efficiency.', degradation:{fuelEff:0.01} },
+  { id:'chemical', name:'Bi-Propellant Engine', type:'propulsion', cat:'propulsion', power:-5, mass:80, cost:40, data:0, thermal:50, desc:'High thrust for orbital insertion.', degradation:{fuelEff:0.005} },
+  { id:'radiator', name:'Deployable Radiator', type:'thermal', cat:'thermal', power:0, mass:30, cost:25, data:0, thermal:-100, desc:'Dissipates waste heat.', degradation:{thermal:0.01} },
+  { id:'heater', name:'Radioisotope Heater', type:'thermal', cat:'thermal', power:0, mass:15, cost:35, data:0, thermal:-40, desc:'Keeps electronics warm.', degradation:{thermal:0.005} },
+  { id:'cpu', name:'Rad-Hardened CPU', type:'compute', cat:'compute', power:-25, mass:10, cost:50, data:0, thermal:18, desc:'Handles radiation upsets.', degradation:{power:0.002} },
+  { id:'memory', name:'High-Density Storage', type:'compute', cat:'compute', power:-5, mass:8, cost:20, data:0, thermal:4, desc:'Data buffer for high-rate instruments.', degradation:{data:0.01} },
+  { id:'startracker', name:'Star Tracker', type:'nav', cat:'nav', power:-8, mass:5, cost:30, data:0, thermal:3, desc:'Precision attitude determination.', degradation:{power:0.005} },
+  { id:'shield', name:'Whipple Shield', type:'protection', cat:'protection', power:0, mass:25, cost:35, data:0, thermal:2, desc:'Micrometeoroid protection.', degradation:{mass:0.01} },
+];
+
+const PLANETS = [
+  { name:'Mercury', au:0.39, period:88, color:'#a8a8a8', size:3, type:'Terrestrial', moons:[] },
+  { name:'Venus', au:0.72, period:225, color:'#e6c288', size:5, type:'Terrestrial', moons:[] },
+  { name:'Earth', au:1.0, period:365.25, color:'#4a9eff', size:5.5, type:'Terrestrial', moons:['Moon'] },
+  { name:'Mars', au:1.52, period:687, color:'#c1440e', size:4, type:'Terrestrial', moons:['Phobos','Deimos'] },
+  { name:'Ceres', au:2.77, period:1682, color:'#b0b0b0', size:2.5, type:'Dwarf', moons:[] },
+  { name:'Jupiter', au:5.2, period:4333, color:'#c8956c', size:12, type:'Gas Giant', moons:['Io','Europa','Ganymede','Callisto'] },
+  { name:'Saturn', au:9.5, period:10759, color:'#e0d080', size:10, type:'Gas Giant', moons:['Titan','Enceladus'] },
+  { name:'Uranus', au:19.2, period:30687, color:'#40e0d0', size:7, type:'Ice Giant', moons:['Miranda'] },
+  { name:'Neptune', au:30.1, period:60190, color:'#4169e1', size:7, type:'Ice Giant', moons:['Triton'] },
+  { name:'Pluto', au:39.5, period:90520, color:'#d2b48c', size:2, type:'Dwarf', moons:['Charon'] },
+];
+
+const DESTINATIONS = [
+  { name:'Mercury Orbit', planet:'Mercury', distance:77, lightDelay:4.3, hazards:['heat','radiation'],
+    objectives:[
+      {id:'merc_img',name:'Surface Mapping',req:'camera',reward:120,desc:'Map Mercury\'s cratered surface in high resolution'},
+      {id:'merc_mag',name:'Magnetic Field',req:'magnetometer',reward:150,desc:'Characterize unexpectedly strong magnetic field'},
+      {id:'merc_ice',name:'Polar Ice Detection',req:'radar',reward:200,desc:'Confirm water ice in permanently shadowed craters'}
+    ] },
+  { name:'Venus Orbit', planet:'Venus', distance:108, lightDelay:6.0, hazards:['heat','atmosphere'],
+    objectives:[
+      {id:'venus_atm',name:'Atmospheric Composition',req:'spectrometer',reward:180,desc:'Measure sulfuric acid clouds and CO2 atmosphere'},
+      {id:'venus_radar',name:'Surface Mapping',req:'radar',reward:200,desc:'Penetrate clouds to map volcanic surface'},
+      {id:'venus_mag',name:'Induced Magnetosphere',req:'magnetometer',reward:130,desc:'Study solar wind interaction with ionosphere'}
+    ] },
+  { name:'Lunar Polar Base', planet:'Earth', distance:0.384, lightDelay:1.3, hazards:['cold','dust'],
+    objectives:[
+      {id:'moon_img',name:'Polar Illumination',req:'camera',reward:100,desc:'Map lighting conditions at south pole'},
+      {id:'moon_ice',name:'Water Ice Survey',req:'spectrometer',reward:150,desc:'Characterize lunar water ice deposits'},
+      {id:'moon_mag',name:'Crustal Magnetism',req:'magnetometer',reward:80,desc:'Map remnant magnetic anomalies'}
+    ] },
+  { name:'Mars Orbit', planet:'Mars', distance:225, lightDelay:12.5, hazards:['dust','cold'],
+    objectives:[
+      {id:'mars_img',name:'Surface Imaging Campaign',req:'camera',reward:150,desc:'Map surface features with multi-spectral imager'},
+      {id:'mars_atm',name:'Atmospheric Analysis',req:'spectrometer',reward:200,desc:'Measure CO2 and trace gas composition'},
+      {id:'mars_mag',name:'Crustal Magnetism',req:'magnetometer',reward:100,desc:'Map remnant magnetic fields in crust'}
+    ] },
+  { name:'Ceres Orbit', planet:'Ceres', distance:414, lightDelay:23.0, hazards:['cold','distance'],
+    objectives:[
+      {id:'ceres_img',name:'Bright Spot Analysis',req:'camera',reward:180,desc:'Study Occator Crater bright deposits'},
+      {id:'ceres_water',name:'Subsurface Water',req:'radar',reward:250,desc:'Detect subsurface ice and brines'},
+      {id:'ceres_grav',name:'Gravity Mapping',req:'magnetometer',reward:150,desc:'Map internal structure via gravity'}
+    ] },
+  { name:'Jupiter Orbit', planet:'Jupiter', distance:778, lightDelay:43.2, hazards:['radiation','distance'],
+    objectives:[
+      {id:'jup_img',name:'Atmospheric Dynamics',req:'camera',reward:250,desc:'Track Great Red Spot and storm systems'},
+      {id:'jup_mag',name:'Magnetosphere Mapping',req:'magnetometer',reward:300,desc:'Characterize strongest planetary magnetic field'},
+      {id:'jup_moons',name:'Galilean Moon Survey',req:'radar',reward:350,desc:'Subsurface ocean detection on Europa/Ganymede'}
+    ] },
+  { name:'Saturn Orbit', planet:'Saturn', distance:1427, lightDelay:79.2, hazards:['cold','distance'],
+    objectives:[
+      {id:'sat_rings',name:'Ring Dynamics',req:'camera',reward:300,desc:'Study shepherd moons and ring gaps'},
+      {id:'sat_titan',name:'Titan Atmosphere',req:'spectrometer',reward:350,desc:'Analyze thick nitrogen-methane atmosphere'},
+      {id:'sat_encel',name:'Enceladus Plumes',req:'camera',reward:400,desc:'Image cryovolcanic plumes and composition'}
+    ] },
+  { name:'Pluto Encounter', planet:'Pluto', distance:5900, lightDelay:328, hazards:['cold','distance','power'],
+    objectives:[
+      {id:'pluto_img',name:'Geology Mapping',req:'camera',reward:300,desc:'Map heart-shaped plain and mountain ranges'},
+      {id:'pluto_atm',name:'Atmospheric Escape',req:'spectrometer',reward:400,desc:'Measure atmospheric escape rate during occultation'},
+      {id:'pluto_ext',name:'Kuiper Belt Extended',req:'rtg',reward:600,desc:'Survive to reach secondary KBO target'}
+    ] }
+];
+
+const SLOT_TYPES = ['power','power','comms','comms','science','science','science','propulsion','thermal','compute','nav','protection'];
+const G_M = 80000; 
+const AU_SCALE = 250; 
+const DT = 1/60;
+
+let canvas, ctx, dpr, canvasW, canvasH;
+let camZoom = 1.5, camPan = { x: 0, y: 0 };
+let isDragging = false, dragStart = { x: 0, y: 0 };
+let stars = [], planetAngles = {}, planetPositions = [];
+
+// ═══════════════════════════════════════
+// TUTORIAL
+// ═══════════════════════════════════════
+const TUT_STEPS = [
+  { title: "Welcome to INTRUCIVE", text: "A deep space flight simulator. Design probes, launch them, and manually fly to other planets in 3D space." },
+  { title: "1. Probe Architecture", text: "Select an empty slot on the left panel, then click a component from the right panel to install it." },
+  { title: "2. I&T Tests", text: "Run Integration & Test (I&T) to find design flaws. Ensure you have enough power, thermal capacity, and comms." },
+  { title: "3. 3D Flight", text: "Flight uses 3 axes (X, Y, Z). The map is a top-down 2D radar of the X-Y plane. Use Pitch to move up/down (Z axis)." },
+  { title: "4. Camera Controls", text: "Use the Mouse Wheel to zoom in/out. Click and Drag the canvas to pan the camera around the solar system." },
+  { title: "5. Chase Cam", text: "Toggle the 'Chase' view button in the flight panel to switch from the 2D map to a 3D chase camera behind the probe." },
+  { title: "6. Time Warp", text: "Space is huge. Use the Time Warp buttons (1x, 5x, 20x, 100x) to speed up travel. Pause (II) for maneuvers." },
+  { title: "7. Degradation", text: "Components degrade over time, faster in hazardous environments. Use toggles to turn off instruments and save power." }
+];
+let tutStep = 0;
+
+function startTutorial() {
+  tutStep = 0;
+  document.getElementById('tutOverlay').classList.add('active');
+  renderTutorial();
+}
+
+function renderTutorial() {
+  document.getElementById('tutStepLabel').textContent = `Step ${tutStep + 1} of ${TUT_STEPS.length}`;
+  document.getElementById('tutTitle').textContent = TUT_STEPS[tutStep].title;
+  document.getElementById('tutText').textContent = TUT_STEPS[tutStep].text;
+  
+  const dots = document.getElementById('tutDots');
+  dots.innerHTML = '';
+  TUT_STEPS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'tut-dot' + (i === tutStep ? ' active' : '');
+    dots.appendChild(d);
+  });
+}
+
+function nextTutorial() {
+  if (tutStep < TUT_STEPS.length - 1) { tutStep++; renderTutorial(); }
+  else { document.getElementById('tutOverlay').classList.remove('active'); }
+}
+
+function prevTutorial() {
+  if (tutStep > 0) { tutStep--; renderTutorial(); }
+  else { document.getElementById('tutOverlay').classList.remove('active'); }
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+  canvas = document.getElementById('spaceCanvas');
+  ctx = canvas.getContext('2d');
+  dpr = window.devicePixelRatio || 1;
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  for(let i=0; i<600; i++) stars.push({ x: Math.random(), y: Math.random(), size: Math.random()*1.2+0.2, brightness: Math.random()*0.6+0.2, twinkle: Math.random()*Math.PI*2 });
+  PLANETS.forEach(p => { planetAngles[p.name] = Math.random() * Math.PI * 2; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    const oldZoom = camZoom;
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const newZoom = Math.max(0.05, Math.min(20, oldZoom * delta));
+
+    if (STATE.followCam && STATE.viewMode === 'MAP') {
+      camZoom = newZoom;
+    } else {
+      const worldX = (mx - canvasW/2 - camPan.x) / oldZoom;
+      const worldY = (my - canvasH/2 - camPan.y) / oldZoom;
+      camPan.x = mx - canvasW/2 - worldX * newZoom;
+      camPan.y = my - canvasH/2 - worldY * newZoom;
+      camZoom = newZoom;
+    }
+  });
+
+  canvas.addEventListener('mousedown', e => { 
+    if (STATE.followCam) {
+      STATE.followCam = false;
+      addTelemetry('FOLLOW CAM DISABLED', 'info');
+    }
+    isDragging = true; 
+    dragStart = { x: e.clientX - camPan.x, y: e.clientY - camPan.y }; 
+  });
+  canvas.addEventListener('mousemove', e => { if(isDragging) { camPan.x = e.clientX - dragStart.x; camPan.y = e.clientY - dragStart.y; } });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('mouseleave', () => isDragging = false);
+  canvas.addEventListener('click', handleCanvasClick);
+
+  document.getElementById('testBtn').onclick = runIntegrationTest;
+  document.getElementById('launchBtn').onclick = launchProbe;
+  document.getElementById('resetBtn').onclick = resetProbe;
+  document.getElementById('probeName').oninput = e => STATE.probe.name = e.target.value;
+
+  // Prevent modal background click from closing during insertion
+  document.getElementById('modalBg').onclick = (e) => {
+    if (e.target === e.currentTarget && STATE.phase !== 'ARRIVAL' && STATE.phase !== 'INSERTION') {
+      closeModal();
+    }
+  };
+
+  renderSlots();
+  renderComponents();
+  renderLegend();
+  renderCommands();
+  recalcProbe();
+  updateStats();
+  requestAnimationFrame(animate);
+
+  setTimeout(() => {
+    showModal('INTRUCIVE — Open Space Simulator', 
+      'Design a probe, launch, and fly manually.\n\n'+
+      'NEW FEATURES:\n'+
+      '• Huge Map: Zoom out to see the whole system, zoom in for approach.\n'+
+      '• 3D Flight: X, Y, Z axes. Map is top-down (X-Y plane).\n'+
+      '• Chase Cam: Toggle a 3D chase view in the flight panel.\n'+
+      '• I&T Tests: Detailed engineering checks pre-launch.\n'+
+      '• Degradation: Components wear out over time.\n'+
+      '• Brake Button: Auto-retrograde burn to slow down.\n\n'+
+      'Click "Tutorial" in the top right for a guide.',
+      [{ text: 'Begin Design', style: 'btn-launch', action: closeModal }]);
+  }, 300);
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvasW = rect.width;
+  canvasH = rect.height;
+  canvas.width = canvasW * dpr;
+  canvas.height = canvasH * dpr;
+  canvas.style.width = canvasW + 'px';
+  canvas.style.height = canvasH + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// ═══════════════════════════════════════
+// PHYSICS & FLIGHT (3D)
+// ═══════════════════════════════════════
+function stepPhysics(dt) {
+  if (STATE.phase !== 'FLIGHT') return;
+  
+  const r2 = STATE.probe.x**2 + STATE.probe.y**2 + STATE.probe.z**2;
+  const r = Math.sqrt(Math.max(1, r2));
+  const acc = G_M / Math.max(100, r2);
+  
+  STATE.probe.vx -= (STATE.probe.x / r) * acc * dt;
+  STATE.probe.vy -= (STATE.probe.y / r) * acc * dt;
+  STATE.probe.vz -= (STATE.probe.z / r) * acc * dt;
+
+  if (STATE.probe.thrust > 0 && STATE.probe.fuel > 0) {
+    const radH = STATE.probe.heading * Math.PI / 180;
+    const radP = STATE.probe.pitch * Math.PI / 180;
+    const thrustAcc = (STATE.probe.thrust / 100) * 0.5;
+    
+    STATE.probe.vx += Math.cos(radH) * Math.cos(radP) * thrustAcc * dt;
+    STATE.probe.vy += Math.sin(radH) * Math.cos(radP) * thrustAcc * dt;
+    STATE.probe.vz += Math.sin(radP) * thrustAcc * dt;
+    
+    STATE.probe.fuel = Math.max(0, STATE.probe.fuel - 0.05 * (STATE.probe.thrust/100) * dt);
+    if (STATE.probe.fuel <= 0) STATE.probe.thrust = 0;
+  }
+
+  STATE.probe.x += STATE.probe.vx * dt;
+  STATE.probe.y += STATE.probe.vy * dt;
+  STATE.probe.z += STATE.probe.vz * dt;
+
+  if (STATE.target) {
+    const tPlanet = PLANETS.find(p => p.name === STATE.target.planet);
+    const pAngle = planetAngles[tPlanet.name];
+    const pR = tPlanet.au * AU_SCALE;
+    const px = Math.cos(pAngle) * pR;
+    const py = Math.sin(pAngle) * pR;
+    
+    const dist = Math.hypot(STATE.probe.x - px, STATE.probe.y - py, STATE.probe.z);
+    
+    // Reset insertion trigger if we leave the SOI
+    if (dist > 100) STATE.insertionTriggered = false;
+    
+    if (dist < 40 && !STATE.insertionTriggered) {
+      STATE.insertionTriggered = true;
+      arriveAtDestination();
+    }
+  }
+}
+
+function predictPath() {
+  if (STATE.phase !== 'FLIGHT') return [];
+  let points = [];
+  let x = STATE.probe.x, y = STATE.probe.y, z = STATE.probe.z;
+  let vx = STATE.probe.vx, vy = STATE.probe.vy, vz = STATE.probe.vz;
+  let heading = STATE.probe.heading, pitch = STATE.probe.pitch, thrust = STATE.probe.thrust;
+  let fuel = STATE.probe.fuel;
+
+  for (let i = 0; i < 2000; i++) {
+    const r2 = x**2 + y**2 + z**2;
+    const r = Math.sqrt(Math.max(1, r2));
+    const acc = G_M / Math.max(100, r2);
+    
+    vx -= (x / r) * acc * DT;
+    vy -= (y / r) * acc * DT;
+    vz -= (z / r) * acc * DT;
+
+    if (thrust > 0 && fuel > 0) {
+      const radH = heading * Math.PI / 180;
+      const radP = pitch * Math.PI / 180;
+      const tAcc = (thrust / 100) * 0.5;
+      vx += Math.cos(radH) * Math.cos(radP) * tAcc * DT;
+      vy += Math.sin(radH) * Math.cos(radP) * tAcc * DT;
+      vz += Math.sin(radP) * tAcc * DT;
+      fuel -= 0.05 * (thrust/100) * DT;
+    }
+
+    x += vx * DT;
+    y += vy * DT;
+    z += vz * DT;
+    
+    if (i % 10 === 0) points.push({x, y, z});
+    if (r > 15000) break;
+  }
+  return points;
+}
+
+function applyBrake() {
+  const vMag = Math.hypot(STATE.probe.vx, STATE.probe.vy, STATE.probe.vz);
+  if (vMag < 0.1) return;
+  
+  STATE.probe.heading = Math.atan2(STATE.probe.vy, STATE.probe.vx) * 180 / Math.PI + 180;
+  STATE.probe.pitch = Math.asin(STATE.probe.vz / vMag) * 180 / Math.PI + 180;
+  if (STATE.probe.heading > 360) STATE.probe.heading -= 360;
+  if (STATE.probe.pitch > 90) STATE.probe.pitch -= 180;
+  
+  STATE.probe.thrust = 100;
+  addTelemetry('RETROGRADE BRAKE ENGAGED', 'cmd');
+  updateFlightPanel();
+}
+
+function setViewMode(mode) {
+  STATE.viewMode = mode;
+  updateFlightPanel();
+  addTelemetry(`VIEW MODE: ${mode}`, 'info');
+}
+
+// ═══════════════════════════════════════
+// MISSION ARRIVAL & INSERTION
+// ═══════════════════════════════════════
+function arriveAtDestination() {
+  STATE.phase = 'ARRIVAL';
+  STATE.timeWarp = 0;
+  updateFlightPanel();
+  addTelemetry(`ARRIVAL AT ${STATE.target.planet.toUpperCase()}`, 'science');
+  
+  const hasFuel = STATE.probe.fuel > 20;
+  const hasProp = STATE.probe.components.some(c => c && c.type === 'propulsion');
+  
+  const modalCustom = document.getElementById('modalCustom');
+  modalCustom.innerHTML = `
+    ${hasFuel && hasProp ? `
+    <div class="choice-card" onclick="openInsertionCalc()">
+      <div class="choice-title">ORBITAL INSERTION</div>
+      <div class="choice-desc">Burn 20% fuel to enter orbit. Enables extended mission. Risk: insertion failure if propulsion degraded.</div>
+    </div>` : '<div style="color:var(--red);font-size:10px;margin-bottom:8px;">Insufficient fuel/propulsion for orbital insertion.</div>'}
+    
+    <div class="choice-card" onclick="performFlyby()">
+      <div class="choice-title">FLYBY CONTINUATION</div>
+      <div class="choice-desc">Continue past target. Limited science window. No extended mission possible. Lower risk.</div>
+    </div>
+    
+    ${STATE.probe.components.some(c => c && c.id === 'rtg') && STATE.probe.health > 50 ? `
+    <div class="choice-card" onclick="startExtended()">
+      <div class="choice-title">EXTENDED MISSION</div>
+      <div class="choice-desc">Continue operations for additional time units. Target secondary objectives. High science potential but components continue degrading.</div>
+    </div>` : ''}
+  `;
+  
+  document.getElementById('modalTitle').textContent = 'Arrival Options';
+  document.getElementById('modalText').textContent = `You have reached ${STATE.target.name}. Choose your approach.`;
+  document.getElementById('modalActions').innerHTML = '';
+  document.getElementById('modalBg').classList.add('active');
+}
+
+function openInsertionCalc() {
+  const tPlanet = PLANETS.find(p => p.name === STATE.target.planet);
+  const vRel = Math.hypot(STATE.probe.vx, STATE.probe.vy, STATE.probe.vz);
+  const vTarget = Math.sqrt(G_M / (tPlanet.au * AU_SCALE)) * 0.8;
+  
+  document.getElementById('modalCustom').innerHTML = `
+    <div class="insert-input">
+      <label>Target Velocity (u/s):</label>
+      <input type="number" id="insVel" value="${(vTarget*0.2).toFixed(1)}" step="0.1">
+    </div>
+    <div class="insert-input">
+      <label>Retrograde Angle (°):</label>
+      <input type="number" id="insAngle" value="180" step="1">
+    </div>
+    <div class="insert-input">
+      <label>Ignition Delay (s):</label>
+      <input type="number" id="insTime" value="0" step="0.5">
+    </div>
+    <div class="insert-result" id="insResult">
+      Current Rel Velocity: ${vRel.toFixed(2)} u/s<br>
+      Target Planet Vel: ${vTarget.toFixed(2)} u/s<br>
+      Adjust burn to match Target Vel.
+    </div>
+  `;
+  document.getElementById('modalTitle').textContent = 'Orbital Insertion Maneuver';
+  document.getElementById('modalText').textContent = `Input your retrograde burn parameters to achieve stable orbit.`;
+  
+  const actions = document.getElementById('modalActions');
+  actions.innerHTML = '';
+  
+  const calcBtn = document.createElement('button');
+  calcBtn.className = 'btn';
+  calcBtn.innerText = 'Calculate Burn';
+  calcBtn.onclick = () => {
+    const dv = parseFloat(document.getElementById('insVel').value);
+    const finalVel = vRel - dv;
+    document.getElementById('insResult').innerHTML = `
+      Current Rel Velocity: ${vRel.toFixed(2)} u/s<br>
+      Burn DV: ${dv.toFixed(2)} u/s<br>
+      Predicted Final Vel: ${finalVel.toFixed(2)} u/s<br>
+      Target Vel: ${vTarget.toFixed(2)} u/s<br>
+      Status: ${Math.abs(finalVel - vTarget) < 0.5 ? 'STABLE ORBIT PREDICTED' : 'MISMATCH - FLYBY OR CRASH'}
+    `;
+  };
+  actions.appendChild(calcBtn);
+  
+  const execBtn = document.createElement('button');
+  execBtn.className = 'btn btn-launch';
+  execBtn.innerText = 'Execute Burn';
+  execBtn.onclick = () => {
+    const dv = parseFloat(document.getElementById('insVel').value);
+    executeInsertion(vRel - dv, vTarget);
+  };
+  actions.appendChild(execBtn);
+}
+
+function executeInsertion(finalVel, vTarget) {
+  closeModal();
+  const diff = Math.abs(finalVel - vTarget);
+  if (diff < 0.3) {
+    addTelemetry('ORBITAL INSERTION SUCCESSFUL!', 'science');
+    STATE.score += 200;
+    STATE.phase = 'ORBIT';
+    STATE.probe.orbiting = STATE.target.planet;
+    STATE.probe.thrust = 0;
+    const tPlanet = PLANETS.find(p => p.name === STATE.target.planet);
+    const pAngle = planetAngles[tPlanet.name];
+    const pR = tPlanet.au * AU_SCALE;
+    STATE.probe.x = Math.cos(pAngle) * pR + 20;
+    STATE.probe.y = Math.sin(pAngle) * pR + 20;
+    STATE.probe.z = 0;
+    STATE.probe.vx = 0; STATE.probe.vy = 0; STATE.probe.vz = 0;
+    showObjectives();
+  } else if (diff < 1.0) {
+    addTelemetry('INSERTION PARTIAL SUCCESS - Elliptical Orbit', 'warn');
+    STATE.score += 100;
+    STATE.phase = 'ORBIT';
+    STATE.probe.orbiting = STATE.target.planet;
+    STATE.probe.thrust = 0;
+    showObjectives();
+  } else {
+    addTelemetry('INSERTION FAILED - Flyby Trajectory', 'crit');
+    STATE.phase = 'FLIGHT';
+    STATE.insertionTriggered = true; // Prevent immediate re-trigger, allow reset by leaving SOI
+    STATE.probe.vx *= 1.2; STATE.probe.vy *= 1.2; STATE.probe.vz *= 1.2;
+  }
+  updateFlightPanel();
+}
+
+function performFlyby() {
+  closeModal();
+  addTelemetry('FLYBY CONTINUATION. Probe leaving target sphere of influence.', 'cmd');
+  STATE.score += 50;
+  STATE.phase = 'FLIGHT';
+  STATE.insertionTriggered = true; // Prevent re-trigger
+  updateFlightPanel();
+}
+
+function startExtended() {
+  closeModal();
+  STATE.phase = 'ORBIT';
+  STATE.probe.orbiting = STATE.target.planet;
+  addTelemetry('EXTENDED MISSION APPROVED', 'science');
+  updateFlightPanel();
+  showObjectives();
+}
+
+function plotNewCourse() {
+  document.getElementById('modalCustom').innerHTML = '';
+  document.getElementById('modalTitle').textContent = 'Plot New Course';
+  document.getElementById('modalText').textContent = 'Select your next destination. You will need to manually fly out of the current sphere of influence.';
+  const actions = document.getElementById('modalActions');
+  actions.innerHTML = '';
+  
+  DESTINATIONS.forEach(dest => {
+    const btn = document.createElement('button');
+    btn.className = 'dest-option';
+    btn.innerHTML = `<div style="color:${PLANETS.find(p=>p.name===dest.planet).color};font-weight:700;">${dest.name}</div><div style="font-size:9px;color:var(--text-dim);">Delay: ${dest.lightDelay} min | Hazards: ${dest.hazards.join(', ')}</div>`;
+    btn.onclick = () => {
+      STATE.target = dest;
+      STATE.phase = 'FLIGHT';
+      STATE.probe.orbiting = null;
+      STATE.insertionTriggered = false;
+      addTelemetry(`NEW TARGET: ${dest.name}. Departing current orbit.`, 'cmd');
+      closeModal();
+      updateFlightPanel();
+      showObjectives();
+    };
+    actions.appendChild(btn);
+  });
+  document.getElementById('modalBg').classList.add('active');
+}
+
+function endMission() {
+  STATE.phase = 'COMPLETE';
+  STATE.timeWarp = 0;
+  updateFlightPanel();
+  showModal('Mission Complete', 
+    `Probe: ${STATE.probe.name}\nDestination: ${STATE.target ? STATE.target.name : 'N/A'}\n\nFinal Score: ${STATE.score}\nScience Completed: ${STATE.scienceCompleted.length}\nData Returned: ${STATE.probe.dataBuffer} MB\nProbe Health: ${STATE.probe.health}%`,
+    [{ text: 'New Mission', style: 'btn-launch', action: () => { closeModal(); resetProbe(); } }]);
+}
+
+// ═══════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════
+function animate() {
+  STATE.time += DT * STATE.timeWarp;
+  for (let i = 0; i < STATE.timeWarp; i++) stepPhysics(DT);
+  
+  if (STATE.phase === 'FLIGHT' || STATE.phase === 'ORBIT') {
+    degradeComponents();
+    collectScience();
+  }
+  
+  draw();
+  requestAnimationFrame(animate);
+}
+
+function draw() {
+  ctx.fillStyle = '#02020a';
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  if (STATE.viewMode === 'CHASE' && STATE.phase !== 'DESIGN') {
+    draw3DScene();
+  } else {
+    draw2DMap();
+  }
+  updateCanvasInfo();
+}
+
+function draw2DMap() {
+  // Follow Cam Logic
+  if (STATE.followCam && STATE.phase !== 'DESIGN') {
+    camPan.x = -STATE.probe.x * camZoom;
+    camPan.y = -STATE.probe.y * camZoom;
+  }
+
+  const now = Date.now() / 1000;
+  stars.forEach(s => {
+    const tw = Math.sin(now * 0.5 + s.twinkle) * 0.3 + 0.7;
+    ctx.fillStyle = `rgba(220, 230, 255, ${s.brightness * tw * 0.6})`;
+    ctx.beginPath();
+    ctx.arc(s.x * canvasW, s.y * canvasH, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.save();
+  ctx.translate(canvasW/2 + camPan.x, canvasH/2 + camPan.y);
+  ctx.scale(camZoom, camZoom);
+
+  const sunGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 20);
+  sunGrad.addColorStop(0, '#fff5b0');
+  sunGrad.addColorStop(0.4, '#ffdd44');
+  sunGrad.addColorStop(1, '#ff8800');
+  ctx.fillStyle = sunGrad;
+  ctx.shadowColor = '#ffaa00';
+  ctx.shadowBlur = 40;
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = 'rgba(100, 140, 200, 0.15)';
+  ctx.lineWidth = 1 / camZoom;
+  PLANETS.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(0, 0, p.au * AU_SCALE, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  planetPositions = [];
+  PLANETS.forEach(p => {
+    const speed = (2 * Math.PI / p.period) * 0.0166; 
+    planetAngles[p.name] += speed * STATE.timeWarp;
+    const angle = planetAngles[p.name];
+    const r = p.au * AU_SCALE;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    planetPositions.push({...p, x: px, y: py});
+
+    const isTarget = STATE.target && STATE.target.planet === p.name;
+    const pg = ctx.createRadialGradient(px - p.size*0.3, py - p.size*0.3, 0, px, py, p.size);
+    pg.addColorStop(0, p.color);
+    pg.addColorStop(1, shadeColor(p.color, -40));
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(px, py, p.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isTarget) {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2 / camZoom;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size + 5 + Math.sin(now*3)*2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isTarget ? p.color : 'rgba(200,210,230,0.6)';
+    ctx.font = `${10/camZoom}px monospace`;
+    ctx.fillText(p.name, px + p.size + 4, py - p.size - 2);
+  });
+
+  if (STATE.phase !== 'DESIGN') {
+    if (STATE.phase === 'FLIGHT') {
+      const path = predictPath();
+      ctx.strokeStyle = 'rgba(74, 158, 255, 0.4)';
+      ctx.lineWidth = 1 / camZoom;
+      ctx.setLineDash([4/camZoom, 4/camZoom]);
+      ctx.beginPath();
+      path.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    drawProbeSprite2D();
+  }
+
+  ctx.restore();
+}
+
+function drawProbeSprite2D() {
+  const x = STATE.probe.x, y = STATE.probe.y;
+  const zScale = 1 / (1 + Math.abs(STATE.probe.z) / 2000);
+  
+  ctx.save();
+  ctx.translate(x, y);
+  
+  const color = STATE.probe.health > 60 ? '#4a9eff' : STATE.probe.health > 30 ? '#ffaa3c' : '#ff4470';
+  ctx.fillStyle = color + '30';
+  ctx.beginPath();
+  ctx.arc(0, 0, 12 * zScale, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.rotate(STATE.probe.heading * Math.PI / 180);
+  ctx.fillStyle = '#1a1a2e';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(6 * zScale, 0); ctx.lineTo(-4 * zScale, 4 * zScale); ctx.lineTo(-2 * zScale, 0); ctx.lineTo(-4 * zScale, -4 * zScale);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  if (STATE.probe.thrust > 0) {
+    ctx.fillStyle = `rgba(0, 180, 255, ${0.6 + Math.sin(Date.now()/50)*0.2})`;
+    ctx.beginPath();
+    ctx.moveTo(-4, 2); ctx.lineTo(-10 - STATE.probe.thrust/10, 0); ctx.lineTo(-4, -2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = '#8ab4d0';
+  ctx.font = `${10/camZoom}px monospace`;
+  ctx.fillText(STATE.probe.name + ` (Z: ${STATE.probe.z.toFixed(0)})`, x + 8, y - 8);
+}
+
+// ── 3D Chase Cam Logic ──
+function project3D(x, y, z) {
+  const p = STATE.probe;
+  const radH = p.heading * Math.PI / 180;
+  const radP = p.pitch * Math.PI / 180;
+  
+  const fx = Math.cos(radH) * Math.cos(radP);
+  const fy = Math.sin(radH) * Math.cos(radP);
+  const fz = Math.sin(radP);
+  
+  const camDist = 80;
+  const camHeight = 20;
+  const cx = p.x - fx * camDist;
+  const cy = p.y - fy * camDist;
+  const cz = p.z - fz * camDist + camHeight;
+  
+  let dx = x - cx;
+  let dy = y - cy;
+  let dz = z - cz;
+  
+  const rx = -Math.sin(radH);
+  const ry = Math.cos(radH);
+  const rz = 0;
+  
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+  
+  const sx = dx * rx + dy * ry + dz * rz;
+  const sy = dx * ux + dy * uy + dz * uz;
+  const sz = dx * fx + dy * fy + dz * fz;
+  
+  if (sz > 1) {
+    const fov = 600;
+    return {
+      x: canvasW / 2 + (sx / sz) * fov,
+      y: canvasH / 2 - (sy / sz) * fov,
+      scale: fov / sz,
+      z: sz
+    };
+  }
+  return null;
+}
+
+function draw3DScene() {
+  const now = Date.now() / 1000;
+  
+  // Background stars (static for now)
+  stars.forEach(s => {
+    const tw = Math.sin(now * 0.5 + s.twinkle) * 0.3 + 0.7;
+    ctx.fillStyle = `rgba(220, 230, 255, ${s.brightness * tw * 0.6})`;
+    ctx.beginPath();
+    ctx.arc(s.x * canvasW, s.y * canvasH, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Draw Sun
+  const sunProj = project3D(0, 0, 0);
+  if (sunProj) {
+    const r = Math.max(5, 15 * sunProj.scale);
+    const sunGrad = ctx.createRadialGradient(sunProj.x, sunProj.y, 0, sunProj.x, sunProj.y, r);
+    sunGrad.addColorStop(0, '#fff5b0');
+    sunGrad.addColorStop(0.4, '#ffdd44');
+    sunGrad.addColorStop(1, '#ff8800');
+    ctx.fillStyle = sunGrad;
+    ctx.shadowColor = '#ffaa00';
+    ctx.shadowBlur = 40;
+    ctx.beginPath();
+    ctx.arc(sunProj.x, sunProj.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // Draw Target Planet
+  if (STATE.target) {
+    const tPlanet = PLANETS.find(p => p.name === STATE.target.planet);
+    const pAngle = planetAngles[tPlanet.name];
+    const pR = tPlanet.au * AU_SCALE;
+    const px = Math.cos(pAngle) * pR;
+    const py = Math.sin(pAngle) * pR;
+    
+    const proj = project3D(px, py, 0);
+    if (proj) {
+      const r = Math.max(2, tPlanet.size * proj.scale);
+      const pg = ctx.createRadialGradient(proj.x - r*0.3, proj.y - r*0.3, 0, proj.x, proj.y, r);
+      pg.addColorStop(0, tPlanet.color);
+      pg.addColorStop(1, shadeColor(tPlanet.color, -40));
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = tPlanet.color;
+      ctx.font = `12px monospace`;
+      ctx.fillText(tPlanet.name, proj.x + r + 5, proj.y);
+    }
+  }
+
+  // Draw Trajectory
+  if (STATE.phase === 'FLIGHT') {
+    const path = predictPath();
+    ctx.strokeStyle = 'rgba(74, 158, 255, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    path.forEach(pt => {
+      const proj = project3D(pt.x, pt.y, pt.z);
+      if (proj) {
+        if (!started) { ctx.moveTo(proj.x, proj.y); started = true; }
+        else ctx.lineTo(proj.x, proj.y);
+      } else {
+        started = false;
+      }
+    });
+    ctx.stroke();
+  }
+
+  // Draw Probe Sprite (2D overlay fixed at bottom center, like a chase cam)
+  ctx.save();
+  ctx.translate(canvasW / 2, canvasH - 80);
+  
+  const color = STATE.probe.health > 60 ? '#4a9eff' : STATE.probe.health > 30 ? '#ffaa3c' : '#ff4470';
+  ctx.fillStyle = '#1a1a2e';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  
+  // Simple ship body
+  ctx.beginPath();
+  ctx.moveTo(0, -20); ctx.lineTo(15, 15); ctx.lineTo(0, 5); ctx.lineTo(-15, 15);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  
+  if (STATE.probe.thrust > 0) {
+    ctx.fillStyle = `rgba(0, 180, 255, ${0.6 + Math.sin(Date.now()/50)*0.2})`;
+    ctx.beginPath();
+    ctx.moveTo(-5, 10); ctx.lineTo(0, 25 + STATE.probe.thrust/4); ctx.lineTo(5, 10);
+    ctx.fill();
+  }
+  ctx.restore();
+  
+  // Crosshair
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(canvasW/2 - 10, canvasH/2); ctx.lineTo(canvasW/2 + 10, canvasH/2);
+  ctx.moveTo(canvasW/2, canvasH/2 - 10); ctx.lineTo(canvasW/2, canvasH/2 + 10);
+  ctx.stroke();
+}
+
+function updateCanvasInfo() {
+  const info = document.getElementById('canvasInfo');
+  if (STATE.phase === 'DESIGN') {
+    info.textContent = '◐ Design Phase — Zoom/Pan to explore';
+  } else {
+    const v = Math.hypot(STATE.probe.vx, STATE.probe.vy, STATE.probe.vz);
+    const r = Math.hypot(STATE.probe.x, STATE.probe.y, STATE.probe.z) / AU_SCALE;
+    info.textContent = `▸ Dist Sun: ${r.toFixed(2)} AU · Vel: ${v.toFixed(2)} u/s · Z: ${STATE.probe.z.toFixed(0)} · View: ${STATE.viewMode}`;
+  }
+}
+
+function handleCanvasClick(e) {
+  if (STATE.viewMode === 'CHASE') return; // Disable map clicking in chase view
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - rect.width/2 - camPan.x) / camZoom;
+  const my = (e.clientY - rect.top - rect.height/2 - camPan.y) / camZoom;
+
+  for (const p of planetPositions) {
+    if (Math.hypot(mx - p.x, my - p.y) < p.size + 5) {
+      if (STATE.phase === 'DESIGN') {
+        showPlanetInfo(p);
+      } else {
+        STATE.cameraTarget = p;
+        addTelemetry(`Camera focused on ${p.name}`, 'info');
+      }
+      return;
+    }
+  }
+}
+
+function showPlanetInfo(p) {
+  showModal(p.name, `Type: ${p.type}\nDistance: ${p.au} AU\nPeriod: ${p.period} days\nMoons: ${p.moons.length ? p.moons.join(', ') : 'None'}`);
+}
+
+function shadeColor(hex, percent) {
+  const num = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, Math.min(255, (num >> 16) + percent));
+  const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + percent));
+  const b = Math.max(0, Math.min(255, (num & 0x0000FF) + percent));
+  return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
+}
+
+// ═══════════════════════════════════════
+// DESIGN & STATS
+// ═══════════════════════════════════════
+function renderSlots() {
+  const grid = document.getElementById('slotsGrid');
+  grid.innerHTML = '';
+  SLOT_TYPES.forEach((type, i) => {
+    const comp = STATE.probe.components[i];
+    const div = document.createElement('div');
+    let cls = 'slot';
+    if (comp) {
+      cls += ' occupied';
+      const deg = STATE.probe.degradation[comp.id] || 0;
+      if (deg > 0.7) cls += ' failed';
+      else if (deg > 0.3) cls += ' degraded';
+    }
+    if (STATE.selectedSlot === i) cls += ' selected';
+
+    let inner = `<div class="slot-type">${type} ${i+1}`;
+    if (comp && (comp.type === 'science' || comp.type === 'comms')) {
+      const isOn = STATE.probe.activeInstruments[comp.id] !== false;
+      const disabled = STATE.phase === 'DESIGN' ? 'disabled' : '';
+      inner += `<button class="toggle-btn ${isOn ? 'on' : ''}" ${disabled} onclick="event.stopPropagation(); toggleInstrument('${comp.id}')">${isOn ? 'ON' : 'OFF'}</button>`;
+    }
+    inner += `</div>`;
+    inner += comp ? `<div class="slot-name">${comp.name}</div>` : `<div class="slot-empty">— empty —</div>`;
+    if (comp) {
+      const deg = STATE.probe.degradation[comp.id] || 0;
+      if (deg > 0) inner += `<div class="slot-deg">DEG: ${(deg*100).toFixed(0)}%</div>`;
+    }
+    
+    div.className = cls;
+    div.innerHTML = inner;
+    div.onclick = () => selectSlot(i);
+    grid.appendChild(div);
+  });
+}
+
+function toggleInstrument(id) {
+  if (STATE.phase === 'DESIGN') return;
+  const isOn = STATE.probe.activeInstruments[id] !== false;
+  STATE.probe.activeInstruments[id] = !isOn;
+  addTelemetry(`${id.toUpperCase()} ${!isOn ? 'POWERED ON' : 'POWERED OFF'}`, 'cmd');
+  renderSlots();
+  recalcProbe();
+  updateStats();
+}
+
+function renderComponents() {
+  const list = document.getElementById('componentList');
+  list.innerHTML = '';
+  COMPONENTS.forEach(comp => {
+    const div = document.createElement('div');
+    div.className = 'component-card cat-' + comp.cat;
+    div.innerHTML = `
+      <div class="comp-name">${comp.name}</div>
+      <div class="comp-desc">${comp.desc}</div>
+      <div class="comp-stats">
+        <span class="comp-stat ${comp.power > 0 ? 'pos' : comp.power < 0 ? 'neg' : 'neutral'}">${comp.power > 0 ? '+' : ''}${comp.power}W</span>
+        <span class="comp-stat neutral">${comp.mass}kg</span>
+        <span class="comp-stat neutral">$${comp.cost}M</span>
+        ${comp.data > 0 ? `<span class="comp-stat pos">${comp.data}bps</span>` : ''}
+      </div>
+    `;
+    div.onclick = () => installComponent(comp);
+    list.appendChild(div);
+  });
+}
+
+function selectSlot(i) { if (STATE.phase === 'DESIGN') { STATE.selectedSlot = i; renderSlots(); } }
+
+function installComponent(comp) {
+  if (STATE.phase !== 'DESIGN') return;
+  if (STATE.selectedSlot === null) return showModal('No Slot Selected', 'Select a slot first.');
+  if (STATE.probe.cost + comp.cost > STATE.budget) return showModal('Budget Exceeded', 'Not enough funds.');
+  if (STATE.probe.mass + comp.mass > STATE.probe.massCap) return showModal('Mass Limit', 'Too heavy.');
+  
+  STATE.probe.components[STATE.selectedSlot] = comp;
+  STATE.probe.activeInstruments[comp.id] = true;
+  STATE.probe.degradation[comp.id] = 0;
+  recalcProbe();
+  renderSlots();
+  updateStats();
+}
+
+function recalcProbe() {
+  let p = 0, m = 0, c = 0, d = 0, t = 200, f = 0, pg = 0, pd = 0;
+  STATE.probe.bufferCap = 200;
+  
+  STATE.probe.components.forEach(comp => {
+    if (!comp) return;
+    const isActive = STATE.probe.activeInstruments[comp.id] !== false;
+    const deg = STATE.probe.degradation[comp.id] || 0;
+    const eff = 1 - deg;
+    
+    if (comp.power > 0) { p += comp.power * eff; pg += comp.power * eff; }
+    else if (isActive) { p += comp.power; pd -= comp.power; }
+    
+    m += comp.mass; c += comp.cost;
+    if (isActive) d += comp.data * eff;
+    if (isActive) t += comp.thermal;
+    if (comp.type === 'propulsion') f += 50;
+    if (comp.id === 'memory') STATE.probe.bufferCap += 800;
+  });
+
+  STATE.probe.power = Math.max(-200, Math.floor(p));
+  STATE.probe.powerGen = Math.floor(pg);
+  STATE.probe.powerDraw = Math.floor(pd);
+  STATE.probe.mass = m;
+  STATE.probe.cost = c;
+  STATE.probe.dataRate = Math.floor(d);
+  STATE.probe.thermal = Math.max(150, t);
+  STATE.probe.fuel = Math.min(100, f);
+}
+
+function updateStats() {
+  const p = STATE.probe;
+  document.getElementById('statsContainer').innerHTML = `
+    <div class="stat-row"><div class="stat-label">Power</div><div class="stat-track"><div class="stat-fill power" style="width:${clamp(p.power/p.powerCap*100)}%"></div></div><div class="stat-value">${p.power}W</div></div>
+    <div class="stat-row"><div class="stat-label">Mass</div><div class="stat-track"><div class="stat-fill mass" style="width:${clamp(p.mass/p.massCap*100)}%"></div></div><div class="stat-value">${p.mass}kg</div></div>
+    <div class="stat-row"><div class="stat-label">Cost</div><div class="stat-track"><div class="stat-fill cost" style="width:${clamp(p.cost/STATE.budget*100)}%"></div></div><div class="stat-value">$${p.cost}M</div></div>
+    <div class="stat-row"><div class="stat-label">Data</div><div class="stat-track"><div class="stat-fill data" style="width:${clamp(p.dataRate/10000*100)}%"></div></div><div class="stat-value">${p.dataRate}bps</div></div>
+    <div class="stat-row"><div class="stat-label">Thermal</div><div class="stat-track"><div class="stat-fill thermal" style="width:${clamp((p.thermal-150)/250*100)}%"></div></div><div class="stat-value">${p.thermal}K</div></div>
+    <div class="stat-row"><div class="stat-label">Fuel</div><div class="stat-track"><div class="stat-fill fuel" style="width:${p.fuel}%"></div></div><div class="stat-value">${p.fuel}%</div></div>
+    <div class="stat-row"><div class="stat-label">Health</div><div class="stat-track"><div class="stat-fill health" style="width:${p.health}%"></div></div><div class="stat-value">${p.health}%</div></div>
+  `;
+  
+  document.getElementById('techGrid').innerHTML = `
+    <div class="tech-box"><div class="tech-label">Power Gen</div><div class="tech-val" style="color:var(--green)">+${p.powerGen}W</div></div>
+    <div class="tech-box"><div class="tech-label">Power Draw</div><div class="tech-val" style="color:var(--red)">-${p.powerDraw}W</div></div>
+    <div class="tech-box"><div class="tech-label">Net Power</div><div class="tech-val" style="color:${p.power>=0?'var(--cyan)':'var(--red)'}">${p.power}W</div></div>
+    <div class="tech-box"><div class="tech-label">Data Buffer</div><div class="tech-val">${p.dataBuffer}/${p.bufferCap}MB</div></div>
+    <div class="tech-box"><div class="tech-label">Thermal Cap</div><div class="tech-val">${p.thermalCap}K</div></div>
+    <div class="tech-box"><div class="tech-label">Thermal Load</div><div class="tech-val" style="color:${p.thermal>p.thermalCap*0.9?'var(--red)':'var(--cyan)'}">${p.thermal}K</div></div>
+  `;
+  
+  const badge = document.getElementById('phaseBadge');
+  if (STATE.phase === 'DESIGN') { badge.textContent = 'DESIGN'; badge.className = 'status-badge'; }
+  else if (STATE.phase === 'FLIGHT') { badge.innerHTML = `<span class="live-dot"></span>FLIGHT`; badge.className = 'status-badge live'; }
+  else if (STATE.phase === 'ARRIVAL') { badge.innerHTML = `<span class="live-dot"></span>ARRIVAL`; badge.className = 'status-badge warn'; }
+  else if (STATE.phase === 'ORBIT') { badge.innerHTML = `<span class="live-dot"></span>ORBITING`; badge.className = 'status-badge live'; }
+}
+
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+function runIntegrationTest() {
+  if (STATE.phase !== 'DESIGN') return;
+  if (STATE.probe.components.filter(c=>c).length < 3) {
+    document.getElementById('itResults').innerHTML = '<div style="color:var(--red);font-size:10px;">Need 3 components.</div>';
+    return;
+  }
+  
+  const results = [];
+  const p = STATE.probe;
+
+  if (p.power < 0) results.push({ t: 'Power Balance', r: 'FAIL', m: `Deficit: ${p.power}W. Add power generation.` });
+  else if (p.power < 50) results.push({ t: 'Power Balance', r: 'WARN', m: `Margin thin: ${p.power}W` });
+  else results.push({ t: 'Power Balance', r: 'PASS', m: `Healthy: ${p.power}W` });
+
+  if (p.thermal > p.thermalCap) results.push({ t: 'Thermal Analysis', r: 'FAIL', m: `Overload: ${p.thermal}K > ${p.thermalCap}K` });
+  else if (p.thermal > p.thermalCap * 0.8) results.push({ t: 'Thermal Analysis', r: 'WARN', m: `High: ${p.thermal}K` });
+  else results.push({ t: 'Thermal Analysis', r: 'PASS', m: `Nominal: ${p.thermal}K` });
+
+  if (!p.components.some(c => c && c.type === 'comms')) results.push({ t: 'Communications', r: 'FAIL', m: 'No comms system installed' });
+  else results.push({ t: 'Communications', r: 'PASS', m: `${p.dataRate}bps downlink available` });
+
+  if (!p.components.some(c => c && c.type === 'science')) results.push({ t: 'Science Payload', r: 'WARN', m: 'No instruments installed' });
+  else results.push({ t: 'Science Payload', r: 'PASS', m: 'Instruments detected' });
+
+  if (!p.components.some(c => c && c.type === 'propulsion')) results.push({ t: 'Propulsion', r: 'FAIL', m: 'No propulsion system' });
+  else results.push({ t: 'Propulsion', r: 'PASS', m: 'Propulsion nominal' });
+
+  const hasRTG = p.components.some(c => c && c.id === 'rtg');
+  const hasSolar = p.components.some(c => c && c.id === 'solar');
+  if (hasSolar && !hasRTG) results.push({ t: 'Deep Space Readiness', r: 'WARN', m: 'Solar only. Useless past Jupiter.' });
+  else if (!hasRTG && !hasSolar) results.push({ t: 'Deep Space Readiness', r: 'FAIL', m: 'No power generation' });
+  else results.push({ t: 'Deep Space Readiness', r: 'PASS', m: 'Power suitable for deep space' });
+
+  if (p.components.some(c => c && c.id === 'laser') && !p.components.some(c => c && c.id === 'startracker'))
+    results.push({ t: 'Pointing Accuracy', r: 'WARN', m: 'Laser without star tracker. Pointing may fail.' });
+  else if (p.components.some(c => c && c.id === 'startracker'))
+    results.push({ t: 'Pointing Accuracy', r: 'PASS', m: 'Star tracker provides precision pointing.' });
+
+  if (!p.components.some(c => c && c.id === 'shield'))
+    results.push({ t: 'Impact Protection', r: 'WARN', m: 'No Whipple shield. Dust vulnerability.' });
+  else
+    results.push({ t: 'Impact Protection', r: 'PASS', m: 'Micrometeoroid protection active.' });
+
+  let html = '';
+  results.forEach(res => {
+    const color = res.r === 'PASS' ? 'var(--green)' : res.r === 'WARN' ? 'var(--orange)' : 'var(--red)';
+    html += `<div style="font-size:10px;color:${color};margin-bottom:2px;">[${res.r}] ${res.t}: ${res.m}</div>`;
+  });
+  document.getElementById('itResults').innerHTML = html;
+}
+
+function launchProbe() {
+  if (STATE.probe.components.filter(c=>c).length < 3) return showModal('Incomplete', 'Need 3 components.');
+  if (STATE.probe.power <= 0) return showModal('Power Deficit', 'Add power.');
+  
+  STATE.phase = 'FLIGHT';
+  document.getElementById('launchBtn').disabled = true;
+  document.getElementById('testBtn').disabled = true;
+  document.getElementById('itResults').innerHTML = '';
+  
+  const earth = PLANETS.find(p => p.name === 'Earth');
+  const a = planetAngles['Earth'];
+  STATE.probe.x = Math.cos(a) * earth.au * AU_SCALE;
+  STATE.probe.y = Math.sin(a) * earth.au * AU_SCALE;
+  STATE.probe.z = 0;
+  const v = Math.sqrt(G_M / (earth.au * AU_SCALE));
+  STATE.probe.vx = -Math.sin(a) * v;
+  STATE.probe.vy = Math.cos(a) * v;
+  STATE.probe.vz = 0;
+  
+  addTelemetry('LAUNCH CONFIRMED. PROBE RELEASED FROM EARTH ORBIT', 'cmd');
+  addTelemetry('MANUAL FLIGHT ENABLED. SET HEADING, PITCH, AND THRUST.', 'cmd');
+  
+  STATE.timeWarp = 1;
+  updateFlightPanel();
+  updateStats();
+  showDestinations();
+}
+
+function showDestinations() {
+  document.getElementById('modalCustom').innerHTML = '';
+  document.getElementById('modalTitle').textContent = 'Select Destination';
+  document.getElementById('modalText').textContent = 'Choose target. You must fly there manually.';
+  const actions = document.getElementById('modalActions');
+  actions.innerHTML = '';
+  DESTINATIONS.forEach(dest => {
+    const btn = document.createElement('button');
+    btn.className = 'dest-option';
+    btn.innerHTML = `
+      <div style="color:${PLANETS.find(p=>p.name===dest.planet).color};font-weight:700;">${dest.name}</div>
+      <div style="font-size:9px;color:var(--text-dim);">Delay: ${dest.lightDelay} min | Hazards: ${dest.hazards.join(', ')}</div>
+      <div style="font-size:9px;color:var(--cyan);margin-top:2px;">${dest.objectives.length} Science Objectives</div>
+    `;
+    btn.onclick = () => {
+      STATE.target = dest;
+      addTelemetry(`TARGET SET: ${dest.name}`, 'cmd');
+      closeModal();
+      showObjectives();
+    };
+    actions.appendChild(btn);
+  });
+  document.getElementById('modalBg').classList.add('active');
+}
+
+function showObjectives() {
+  const div = document.getElementById('scienceObjectives');
+  if (!STATE.target) {
+    div.innerHTML = '<div style="color:var(--text-dim);font-size:10px;">Select target.</div>';
+    return;
+  }
+  div.innerHTML = '';
+  STATE.target.objectives.forEach(obj => {
+    const has = STATE.probe.components.some(c => c && c.id === obj.req);
+    const done = STATE.scienceCompleted.includes(obj.id);
+    const el = document.createElement('div');
+    el.className = 'obj-card' + (done ? ' complete' : '');
+    el.innerHTML = `
+      <div class="obj-name">${done ? '✓' : has ? '○' : '✗'} ${obj.name}</div>
+      <div style="font-size:9px;color:var(--text-dim);margin-top:2px;">${obj.desc}</div>
+      <div class="obj-meta"><span>${has ? 'READY' : 'MISSING: ' + obj.req}</span><span style="color:var(--green)">+${obj.reward}</span></div>
+    `;
+    div.appendChild(el);
+  });
+}
+
+function updateFlightPanel() {
+  const panel = document.getElementById('flightPanel');
+  if (STATE.phase === 'DESIGN') {
+    panel.innerHTML = '<div style="color:var(--text-dim);font-size:10px;">Launch probe to enable manual flight.</div>';
+    return;
+  }
+  if (STATE.phase === 'ORBIT') {
+    panel.innerHTML = `
+      <div style="color:var(--green);font-weight:700;margin-bottom:8px;">STABLE ORBIT ACHIEVED</div>
+      <button class="btn btn-launch" onclick="plotNewCourse()">Plot New Course</button>
+      <button class="btn btn-danger" onclick="endMission()">End Mission</button>
+    `;
+    return;
+  }
+  if (STATE.phase === 'ARRIVAL') {
+    panel.innerHTML = '<div style="color:var(--orange);font-weight:700;">ARRIVAL SEQUENCE IN PROGRESS...</div>';
+    return;
+  }
+
+  panel.innerHTML = `
+    <div class="flight-control">
+      <div class="flight-row">
+        <div class="flight-label">Heading</div>
+        <input type="range" id="hdgSlider" min="0" max="360" value="${STATE.probe.heading}" class="flight-input" style="padding:0;">
+        <div style="width:40px;text-align:right;color:var(--cyan);font-family:monospace;" id="hdgVal">${Math.round(STATE.probe.heading)}°</div>
+      </div>
+      <div class="flight-row">
+        <div class="flight-label">Pitch (Z)</div>
+        <input type="range" id="pitchSlider" min="-90" max="90" value="${STATE.probe.pitch}" class="flight-input" style="padding:0;">
+        <div style="width:40px;text-align:right;color:var(--cyan);font-family:monospace;" id="pitchVal">${Math.round(STATE.probe.pitch)}°</div>
+      </div>
+      <div class="flight-row">
+        <div class="flight-label">Thrust</div>
+        <input type="range" id="thrSlider" min="0" max="100" value="${STATE.probe.thrust}" class="flight-input" style="padding:0;">
+        <div style="width:40px;text-align:right;color:var(--cyan);font-family:monospace;" id="thrVal">${STATE.probe.thrust}%</div>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:8px;">
+        <div style="flex:1;font-size:9px;color:var(--text-dim);">VEL: <span style="color:var(--cyan)">${Math.hypot(STATE.probe.vx, STATE.probe.vy, STATE.probe.vz).toFixed(2)}</span></div>
+        <div style="flex:1;font-size:9px;color:var(--text-dim);">FUEL: <span style="color:var(--yellow)">${STATE.probe.fuel.toFixed(0)}%</span></div>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:4px;">
+        <button class="flight-btn ${STATE.viewMode === 'MAP' ? 'active' : ''}" style="flex:1;" onclick="setViewMode('MAP')">Map</button>
+        <button class="flight-btn ${STATE.viewMode === 'CHASE' ? 'active' : ''}" style="flex:1;" onclick="setViewMode('CHASE')">Chase</button>
+        <button class="flight-btn" style="flex:1;" onclick="applyBrake()">⚡ Brake</button>
+        <button class="flight-btn btn-danger" style="flex:1;" onclick="endMission()">End</button>
+      </div>
+      <div class="warp-btns">
+        <button class="flight-btn warp-btn" onclick="setWarp(0)">II</button>
+        <button class="flight-btn warp-btn" onclick="setWarp(1)">1x</button>
+        <button class="flight-btn warp-btn" onclick="setWarp(5)">5x</button>
+        <button class="flight-btn warp-btn" onclick="setWarp(20)">20x</button>
+        <button class="flight-btn warp-btn" onclick="setWarp(100)">100x</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('hdgSlider').oninput = e => {
+    STATE.probe.heading = parseInt(e.target.value);
+    document.getElementById('hdgVal').textContent = e.target.value + '°';
+  };
+  document.getElementById('pitchSlider').oninput = e => {
+    STATE.probe.pitch = parseInt(e.target.value);
+    document.getElementById('pitchVal').textContent = e.target.value + '°';
+  };
+  document.getElementById('thrSlider').oninput = e => {
+    STATE.probe.thrust = parseInt(e.target.value);
+    document.getElementById('thrVal').textContent = e.target.value + '%';
+  };
+}
+
+function setWarp(val) { STATE.timeWarp = val; if (val > 0) addTelemetry(`TIME WARP: ${val}x`, 'info'); }
+
+// ═══════════════════════════════════════
+// DIAGNOSTICS
+// ═══════════════════════════════════════
+function renderCommands() {
+  const cmdPanel = document.getElementById('cmdPanel');
+  const cmds = [
+    'SYSTEM.REBOOT()', 'SAFE.MODE()', 'INSTRUMENT.CYCLE()', 'THERMAL.BYPASS()',
+    'ANTENNA.REPOINT()', 'BATTERY.BALANCE()', 'SCIENCE.PRIORITIZE()', 'MEMORY.SCRUB()',
+    'FUEL.CONSERVE()', 'ATTITUDE.RESET()'
+  ];
+  cmdPanel.innerHTML = '';
+  cmds.forEach(cmd => {
+    const btn = document.createElement('div');
+    btn.className = 'cmd-btn';
+    btn.textContent = cmd;
+    btn.onclick = () => executeCommand(cmd, btn);
+    cmdPanel.appendChild(btn);
+  });
+}
+
+function executeCommand(cmd, btn) {
+  if (STATE.phase === 'DESIGN') {
+    showModal('Probe Not Launched', 'Commands can only be executed during active mission phases.');
+    return;
+  }
+  if (btn.classList.contains('sent')) return;
+  btn.classList.add('sent');
+  addTelemetry(`CMD SENT: ${cmd} [ETA: ${STATE.lightDelay.toFixed(1)} min]`, 'cmd');
+  
+  setTimeout(() => {
+    addTelemetry(`CMD ACK: ${cmd} executed`, 'cmd');
+    if (cmd === 'SAFE.MODE()') { STATE.probe.power += 60; addTelemetry('Safe mode active', 'warn'); }
+    else if (cmd === 'THERMAL.BYPASS()') { STATE.probe.thermal -= 50; addTelemetry('Thermal load reduced', 'warn'); }
+    else if (cmd === 'ANTENNA.REPOINT()') { STATE.probe.dataRate = Math.floor(STATE.probe.dataRate * 1.4); addTelemetry('Signal lock reacquired', 'science'); }
+    else if (cmd === 'BATTERY.BALANCE()') { STATE.probe.power += 20; addTelemetry('Charge redistributed', 'warn'); }
+    else if (cmd === 'SCIENCE.PRIORITIZE()') {
+      if (STATE.probe.dataBuffer > 0) { const d = Math.floor(STATE.probe.dataBuffer * 0.3); STATE.probe.dataBuffer -= d; addTelemetry(`${d}MB low-priority data discarded`, 'science'); }
+    }
+    else if (cmd === 'SYSTEM.REBOOT()') { STATE.probe.health += 5; addTelemetry('Reboot complete', 'warn'); }
+    else if (cmd === 'INSTRUMENT.CYCLE()') { STATE.probe.power += 30; addTelemetry('Instruments cycled', 'warn'); }
+    else if (cmd === 'MEMORY.SCRUB()') { addTelemetry('Memory scrubbed', 'science'); }
+    else if (cmd === 'FUEL.CONSERVE()') { STATE.probe.power += 10; addTelemetry('Propulsion standby reduced', 'warn'); }
+    else if (cmd === 'ATTITUDE.RESET()') { STATE.probe.dataRate = Math.floor(STATE.probe.dataRate * 1.2); addTelemetry('Attitude recalibrated', 'science'); }
+
+    btn.classList.remove('sent');
+    recalcProbe();
+    updateStats();
+  }, Math.max(500, STATE.lightDelay * 100));
+}
+
+function degradeComponents() {
+  if (STATE.phase === 'DESIGN') return;
+  STATE.probe.components.forEach(c => {
+    if (!c || !c.degradation) return;
+    const radFactor = STATE.target && STATE.target.hazards.includes('radiation') ? 2.5 : 1;
+    const heatFactor = STATE.target && STATE.target.hazards.includes('heat') ? 1.5 : 1;
+    const deg = STATE.probe.degradation[c.id] || 0;
+    STATE.probe.degradation[c.id] = Math.min(0.85, deg + 0.0001 * STATE.timeWarp * radFactor * heatFactor);
+  });
+  recalcProbe();
+  renderSlots();
+}
+
+function collectScience() {
+  if (STATE.probe.power <= 0) return;
+  let data = 0;
+  STATE.probe.components.forEach(c => {
+    if (!c || c.type !== 'science') return;
+    if (STATE.probe.activeInstruments[c.id] === false) return;
+    data += c.data * 0.01 * STATE.timeWarp;
+  });
+  STATE.probe.dataBuffer += data;
+  if (STATE.probe.dataBuffer > STATE.probe.bufferCap) STATE.probe.dataBuffer = STATE.probe.bufferCap;
+  
+  if (STATE.target && STATE.phase === 'ORBIT') {
+    STATE.target.objectives.forEach(obj => {
+      if (STATE.scienceCompleted.includes(obj.id)) return;
+      if (STATE.probe.components.some(c => c && c.id === obj.req)) {
+        if (STATE.probe.dataBuffer > obj.reward * 2) {
+          STATE.scienceCompleted.push(obj.id);
+          STATE.score += obj.reward;
+          STATE.probe.dataBuffer -= obj.reward * 2;
+          addTelemetry(`OBJECTIVE COMPLETE: ${obj.name} (+${obj.reward})`, 'science');
+          showObjectives();
+        }
+      }
+    });
+  }
+}
+
+function addTelemetry(msg, type = '') {
+  const stream = document.getElementById('telStream');
+  const line = document.createElement('div');
+  line.className = 'tel-line ' + type;
+  const t = new Date().toISOString().substr(11, 8);
+  line.innerHTML = `<span style="opacity:0.6">[${t}]</span> ${msg}`;
+  stream.insertBefore(line, stream.firstChild);
+  if (stream.children.length > 30) stream.removeChild(stream.lastChild);
+}
+
+function showModal(title, text, actions) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').textContent = text;
+  document.getElementById('modalCustom').innerHTML = '';
+  const div = document.getElementById('modalActions');
+  div.innerHTML = '';
+  if (actions) {
+    actions.forEach(a => {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (a.style || '');
+      btn.textContent = a.text;
+      btn.onclick = a.action;
+      div.appendChild(btn);
+    });
+  } else {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-launch';
+    btn.textContent = 'Acknowledge';
+    btn.onclick = closeModal;
+    div.appendChild(btn);
+  }
+  document.getElementById('modalBg').classList.add('active');
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('active'); }
+
+function resetProbe() {
+  STATE.phase = 'DESIGN';
+  STATE.probe.components = [];
+  STATE.probe.health = 100;
+  STATE.probe.fuel = 0;
+  STATE.probe.dataBuffer = 0;
+  STATE.probe.degradation = {};
+  STATE.probe.activeInstruments = {};
+  STATE.target = null;
+  STATE.score = 0;
+  STATE.scienceCompleted = [];
+  STATE.timeWarp = 0;
+  STATE.viewMode = 'MAP';
+  STATE.followCam = false;
+  STATE.insertionTriggered = false;
+  document.getElementById('launchBtn').disabled = false;
+  document.getElementById('testBtn').disabled = false;
+  document.getElementById('telStream').innerHTML = '';
+  recalcProbe();
+  renderSlots();
+  updateStats();
+  updateFlightPanel();
+}
+
+function renderLegend() {
+  const div = document.getElementById('canvasLegend');
+  div.innerHTML = PLANETS.map(p => `<div class="legend-item" data-planet="${p.name}"><div class="legend-dot" style="background:${p.color}"></div><div class="legend-text">${p.name}</div></div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
